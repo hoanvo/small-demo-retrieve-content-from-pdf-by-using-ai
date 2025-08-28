@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  pdf-content-retrieval:
+    build: .
+    container_name: pdf-content-retrieval-service
+    ports:
+      - "8000:8000"
+    environment:
+      # AWS Configuration (set these in .env or override here)
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      
+      # Bedrock Configuration
+      - BEDROCK_MODEL_ID=${BEDROCK_MODEL_ID:-anthropic.claude-3-5-sonnet-20241022-v2:0}
+      
+      # Application Configuration
+      - DEBUG=${DEBUG:-false}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - MAX_FILE_SIZE=${MAX_FILE_SIZE:-10485760}  # 10MB
+      
+    volumes:
+      # Mount uploads directory to persist uploaded files during development
+      - ./uploads:/app/uploads
+      
+      # Mount logs directory
+      - ./logs:/app/logs
+      
+    restart: unless-stopped
+    
+    # Health check
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+# Optional: Add to existing network if you want to integrate with other services
+networks:
+  default:
+    name: pdf-content-retrieval-network
+    driver: bridge
+
+volumes:
+  uploads:
+  logs:
